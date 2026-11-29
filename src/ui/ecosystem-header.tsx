@@ -12,6 +12,7 @@ import { UtilityNav, type UtilityNavProps } from './utility-nav.js';
  *  └───────────────────────────────────────────────┘
  *
  * 표준화 지점은 "윗줄"뿐: T스쿨 이동 + 기존 `UtilityNav` 재사용. 아랫줄은 `children`(앱 소유).
+ * T스쿨 링크는 **새 창(target=_blank)** 으로 연다 — 위성앱 작업 화면을 잃지 않게 (2026-11-29 표준).
  *
  * ⚠️ 배경/테두리/그림자는 Tailwind 클래스가 아니라 **인라인 스타일**로 지정한다.
  *    (라이브러리는 컴파일된 dist 로 배포되는데, 소비 앱의 tailwind content 설정에 따라
@@ -51,9 +52,12 @@ export function EcosystemHeader({
       >
         <a
           href={hubUrl}
+          // 위성앱 화면은 그대로 두고 T스쿨은 새 창(탭)으로 연다 — 생태계 표준
+          target="_blank"
+          rel="noopener noreferrer"
           className="flex items-center gap-1"
           style={{ fontSize: 11, fontWeight: 500, color: '#4b5563', textDecoration: 'none' }}
-          title="T스쿨 메인으로"
+          title="T스쿨 메인 (새 창)"
         >
           <LayoutGrid style={{ width: 16, height: 16 }} strokeWidth={1.5} />
           <span>{hubLabel}</span>
