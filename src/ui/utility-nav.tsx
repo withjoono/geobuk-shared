@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { BellRing, Users, LogOut, ChevronDown } from 'lucide-react';
-import { AcornIcon } from './icons/acorn-icon.js';
-import { WonCircleIcon } from './icons/won-circle-icon.js';
+import { CoinIcon } from './icons/coin-icon.js';
 
 // 아바타 렌더러
 function DefaultAvatar({ fallback, size = 28 }: { fallback: string; size?: number }) {
@@ -36,11 +35,11 @@ export interface UtilityNavProps {
     role_type?: string;
   };
   // 데이터
+  /** 코인 잔액(1코인 = 10원, 2026-12-03 도토리 → 코인 통일). 로그인 확인된 값만 */
+  coinBalance?: number;
+  /** @deprecated 옛 이름 — coinBalance 로 옮길 것. 아직 넘기면 코인 잔액으로 쓴다 */
   acornBalance?: number;
-  /**
-   * 도토리 아이콘을 브랜드 이미지로 교체할 때 쓰는 URL.
-   * 주지 않으면 기존 AcornIcon(인라인 SVG)을 그대로 그린다 — 기존 앱 무영향.
-   */
+  /** @deprecated 1.3.0 부터 쓰지 않는다(코인 아이콘 고정) */
   acornImageUrl?: string;
   // 라우팅 (외부 컴포넌트 주입)
   LinkComponent?: React.ElementType;
@@ -53,7 +52,10 @@ export interface UtilityNavProps {
 
   // Link URL 설정
   urls?: {
+    /** @deprecated 1.3.0 부터 결제 아이콘이 없다 — 코인 페이지에서 이용권으로 이어진다 */
     products?: string;
+    /** 코인 페이지(잔액·내역·충전). 기본값 허브 https://www.tskool.kr/users/coins */
+    coins?: string;
     notifications?: string;
     accountLinkage?: string;
     login?: string;
@@ -66,8 +68,8 @@ export interface UtilityNavProps {
 export function UtilityNav({
   isLoggedIn,
   user,
-  acornBalance = 0,
-  acornImageUrl,
+  coinBalance,
+  acornBalance,
   LinkComponent = 'a',
   onLogout,
   isScrolled = true,
@@ -82,17 +84,15 @@ export function UtilityNav({
     officer: '/officer/apply',
   }
 }: UtilityNavProps) {
-  const [acornOpen, setAcornOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  const acornRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const balance = coinBalance ?? acornBalance;
+  const coinsUrl = urls.coins ?? 'https://www.tskool.kr/users/coins';
+  const coinsExternal = /^https?:/.test(coinsUrl);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (acornRef.current && !acornRef.current.contains(event.target as Node)) {
-        setAcornOpen(false);
-      }
       if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
         setUserMenuOpen(false);
       }
@@ -108,7 +108,6 @@ export function UtilityNav({
   const ICON_SIZE = compact ? 16 : 20;
   const BTN_SIZE = compact ? 28 : 40;
   const ICON_STROKE = compact ? 1.5 : 2;
-  const acornSize = ICON_SIZE;
   const buttonBoxStyle: React.CSSProperties = { width: BTN_SIZE, height: BTN_SIZE };
   // compact 모드의 텍스트(T스쿨 라벨/사용자명/랭커 배지/로그인)는 전부 이 크기·굵기로 통일.
   const compactTextStyle: React.CSSProperties | undefined = compact
@@ -123,50 +122,19 @@ export function UtilityNav({
 
   return (
     <div className="flex items-center gap-1">
-      {/* 1. 도토리 */}
-      {isLoggedIn && (
-        <div
-          className="relative"
-          ref={acornRef}
-          onMouseEnter={() => setAcornOpen(true)}
-          onMouseLeave={() => setAcornOpen(false)}
-        >
-          <button
-            onClick={() => setAcornOpen((v) => !v)}
-            className={buttonClass}
-            style={buttonBoxStyle}
-            title="내 도토리 잔액 확인"
-          >
-            {acornImageUrl ? (
-              <img
-                src={acornImageUrl}
-                alt=""
-                aria-hidden
-                width={acornSize}
-                height={acornSize}
-                style={{ width: acornSize, height: acornSize, objectFit: 'contain' }}
-              />
-            ) : (
-              <AcornIcon size={acornSize} color="currentColor" />
-            )}
-          </button>
-
-          {acornOpen && (
-            <div className="absolute right-0 mt-2 w-48 rounded-md bg-white p-4 shadow-lg ring-1 ring-black ring-opacity-5 z-50">
-              <div className="text-sm text-gray-500 font-medium">내 도토리 잔액</div>
-              <div className="mt-1 flex items-center gap-2">
-                <span className="text-xl font-bold text-gray-900">{acornBalance.toLocaleString()}</span>
-                <span className="text-gray-500">개</span>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 2. 결제 — 동그라미 안 원(₩) */}
-      <LinkComponent href={urls.products} to={urls.products} className={buttonClass} style={buttonBoxStyle} title="이용권 구매">
-        <WonCircleIcon size={ICON_SIZE} strokeWidth={ICON_STROKE} />
-      </LinkComponent>
+      {/* 1. 코인 — 도토리·결제 아이콘을 하나로(2026-12-03). 잔액을 글자로 함께 보이고, 누르면 허브 코인 페이지(잔액·내역·충전).
+          결제는 각 상품의 결제하기에서 "코인을 사용하시겠습니까?"를 묻는다. */}
+      <a
+        href={isLoggedIn ? coinsUrl : (urls.login ?? '/auth/login')}
+        {...(coinsExternal && isLoggedIn ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        className={buttonClass}
+        style={{ height: BTN_SIZE, padding: compact ? '0 6px' : '0 10px', gap: 5, whiteSpace: 'nowrap', ...compactTextStyle }}
+        title="코인 잔액·내역·충전"
+        aria-label={isLoggedIn && balance !== undefined ? `코인 ${balance.toLocaleString()}개 — 잔액·내역·충전` : '코인 — 잔액·내역·충전'}
+      >
+        <CoinIcon size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+        <span style={{ fontWeight: 700 }}>{isLoggedIn && balance !== undefined ? `코인 ${balance.toLocaleString()}` : '코인'}</span>
+      </a>
 
       {/* 3. 알림 */}
       <LinkComponent href={urls.notifications} to={urls.notifications} className={`${buttonClass} relative`} style={buttonBoxStyle} title="알림">
@@ -209,8 +177,11 @@ export function UtilityNav({
               <LinkComponent href={urls.profile} to={urls.profile} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onClick={() => setUserMenuOpen(false)}>
                 마이 페이지
               </LinkComponent>
+              <a href={coinsUrl} {...(coinsExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onClick={() => setUserMenuOpen(false)}>
+                코인 충전·내역
+              </a>
               <LinkComponent href={urls.payment} to={urls.payment} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onClick={() => setUserMenuOpen(false)}>
-                결제내역
+                결제 내역
               </LinkComponent>
               {isOfficer && (
                 <LinkComponent href={urls.officer} to={urls.officer} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onClick={() => setUserMenuOpen(false)}>
