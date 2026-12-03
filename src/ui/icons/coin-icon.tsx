@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * 코인 아이콘 (2026-12-03 도토리 → 코인 통일). 동전 테두리 + 안쪽 원 + C.
+ * 코인 아이콘 (2026-12-03 도토리 → 코인 통일). 동전 두 개가 위아래로 겹친 모양(1.3.1).
  * stroke 는 currentColor 를 따른다.
  */
 export function CoinIcon({
@@ -11,9 +11,11 @@ export function CoinIcon({
 }: React.SVGProps<SVGSVGElement> & { size?: number | string }) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <circle cx="12" cy="12" r="6.2" strokeOpacity="0.45" />
-      <path d="M14.2 9.6a3 3 0 1 0 0 4.8" />
+      {/* 뒤 동전(오른쪽 위) — 앞 동전에 가려지지 않는 부분만 */}
+      <path d="M9 7.5A6.5 6.5 0 1 1 15 16.5" />
+      {/* 앞 동전(왼쪽 아래) */}
+      <circle cx="9" cy="14" r="6.5" />
+      <circle cx="9" cy="14" r="3" />
     </svg>
   );
 }
